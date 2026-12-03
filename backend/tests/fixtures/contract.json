@@ -1,0 +1,89 @@
+{
+  "health": {
+    "ok": true,
+    "version": "1"
+  },
+  "pairRequest": {
+    "code": "PAIR123",
+    "installation_id": "550e8400-e29b-41d4-a716-446655440000",
+    "fcm_token": "FCM_TOKEN",
+    "name": "Pixel"
+  },
+  "pairResponse": {
+    "device_id": "dev-1",
+    "management_token": "mg_example_token"
+  },
+  "tokenCreate": {
+    "name": "CI",
+    "allow_get": false,
+    "rate_per_minute": 20
+  },
+  "tokenList": {
+    "items": [
+      {
+        "id": "t1",
+        "name": "CI",
+        "masked_token": "pb_…1234",
+        "enabled": true,
+        "allow_get": false,
+        "expires_at": null,
+        "rate_per_minute": 20
+      }
+    ]
+  },
+  "publishRequest": {
+    "title": "Build completed",
+    "subtitle": "All tests passed",
+    "channel": "development",
+    "priority": "high",
+    "visibility": "private",
+    "ttl": 86400,
+    "metadata": {
+      "job": 42
+    }
+  },
+  "fcmPreview": {
+    "silent": false,
+    "visibility": "private",
+    "progress": 100,
+    "progress_max": 100,
+    "group": "builds",
+    "timeout": 300
+  },
+  "sendResponse": {
+    "id": "550e8400-e29b-41d4-a716-446655440002",
+    "status": "accepted"
+  },
+  "messagePage": {
+    "items": [
+      {
+        "id": "550e8400-e29b-41d4-a716-446655440002",
+        "device_id": "DEVICE_ID",
+        "received_at": "2026-12-03T12:00:00Z",
+        "status": "fcm_accepted",
+        "payload": {
+          "title": "Build completed",
+          "subtitle": "All tests passed",
+          "channel": "development",
+          "metadata": {
+            "job": 42
+          }
+        },
+        "files": []
+      }
+    ],
+    "next_cursor": null
+  },
+  "receiptRequest": {
+    "event": "opened",
+    "event_id": "evt-1",
+    "at": "2026-12-03T12:05:00Z"
+  },
+  "errorEnvelope": {
+    "error": {
+      "code": "RATE_LIMITED",
+      "message": "Too many requests"
+    },
+    "request_id": "req-9"
+  }
+}

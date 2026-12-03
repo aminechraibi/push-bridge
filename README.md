@@ -32,11 +32,26 @@ PushBridge uses Firebase Cloud Messaging (FCM) as its core push transport. To bu
 
 ---
 
-## GitHub Actions CI & Release
+## GitHub Actions CI & Private Release
 
-`.github/workflows/ci-release.yml` runs unit/Robolectric tests + debug build on pushes and pull requests, and builds/signs/publishes a GitHub Release APK on pushes to `main`/`master` (or manual `workflow_dispatch`).
+> **Easy step-by-step setup guide:** See [`PRIVATE_RELEASE_SETUP.md`](./PRIVATE_RELEASE_SETUP.md)
 
-### Required Repository Secrets (for Releases)
+This repository uses **two workflows** so you can keep the source repo public while keeping your signed APK and `google-services.json` private:
+
+1. **`.github/workflows/ci-public.yml`** *(runs when this repo is Public)*:
+   - Runs Android unit/Robolectric tests, builds the debug APK, and runs backend `typecheck` + `npm test`.
+   - When all checks pass on `main`/`master`, pushes the branch to your private release repository (if `PRIVATE_REPO` and `PRIVATE_REPO_TOKEN` secrets are set).
+2. **`.github/workflows/private-release.yml`** *(runs when the repo is Private)*:
+   - Runs Android + backend tests, signs the release APK using your private keystore & Firebase config, and publishes the APK inside the **private** repo's Releases.
+
+### Public Repo Secrets (for auto-triggering the Private Repo)
+
+| Secret | Description |
+|---|---|
+| `PRIVATE_REPO` | Target private repo in `owner/repo` format (e.g. `yourname/pushbridge-private`) |
+| `PRIVATE_REPO_TOKEN` | Fine-grained GitHub token with **Contents** & **Workflows** Read/Write access to that private repo |
+
+### Private Repo Secrets (for Signed Releases)
 
 | Secret | Description |
 |---|---|
@@ -44,7 +59,7 @@ PushBridge uses Firebase Cloud Messaging (FCM) as its core push transport. To bu
 | `ANDROID_KEYSTORE_PASSWORD` | Release keystore store password |
 | `ANDROID_KEY_ALIAS` | Key alias inside the release keystore |
 | `ANDROID_KEY_PASSWORD` | Key password inside the release keystore |
-| `GOOGLE_SERVICES_JSON_BASE64` | Base64-encoded `app/google-services.json` *(required for release unless `app/google-services.json` is committed)* |
+| `GOOGLE_SERVICES_JSON_BASE64` | Base64-encoded `app/google-services.json` *(required for release unless committed in private repo)* |
 
 Encode `app/google-services.json` on Linux/macOS:
 ```bash
@@ -54,11 +69,31 @@ base64 -w 0 app/google-services.json
 
 ---
 
+## Private Personal Build vs. Public Users
+
+- **Why keep your APK private?** Anything attached to a **public** GitHub Release (including `.apk` files) is publicly downloadable, and an APK always embeds the compiled `google-services.json` client config inside its resources.
+- **Recommended setup:**
+  1. `app/google-services.json` is listed in `.gitignore` so your Firebase config is never pushed to Git.
+  2. **For your own personal APK:** Configure `PRIVATE_REPO` + `PRIVATE_REPO_TOKEN` on this public repo and the 5 signing secrets on your private repo; every green push here automatically builds and releases your private APK there.
+  3. **For other users:** Users should fork or clone this public repository, create their own Firebase project + Cloudflare Worker, supply **their own** `app/google-services.json` (or `GOOGLE_SERVICES_JSON_BASE64` secret in their own fork), and build their own APK.
+
+---
+
 ## Local Build & Tests
 
 ```bash
 ./gradlew testDebugUnitTest
 ./gradlew assembleDebug
+# Personal signed release APK (requires app/google-services.json and release signing env vars):
+./gradlew assembleRelease
 ```
 
 See `IMPLEMENTATION_STATUS.md` for current phase status and next milestones (A2–A6).
+
+---
+
+## ☕ Support
+
+Found this useful? A coffee goes a long way ☕
+
+<a href='https://ko-fi.com/P5P21ZQGK2' target='_blank'><img height='72' style='border:0px;height:72px;' src='https://storage.ko-fi.com/cdn/kofi6.png?v=6' border='0' alt='Buy Me a Coffee at ko-fi.com' /></a>

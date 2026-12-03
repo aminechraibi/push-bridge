@@ -1,0 +1,770 @@
+openapi: 3.1.0
+info:
+  title: PushBridge Backend API
+  version: "1.0.0"
+  description: >
+    Self-hosted notification bridge API running on Cloudflare Workers + D1 (+ optional R2)
+    and delivering data messages via Firebase Cloud Messaging HTTP v1 to PushBridge Android clients.
+servers:
+  - url: https://{worker}.{account}.workers.dev
+    variables:
+      worker:
+        default: pushbridge
+      account:
+        default: your-account
+components:
+  securitySchemes:
+    ManagementBearer:
+      type: http
+      scheme: bearer
+      description: Device management token (`mg_...`) returned once by POST /v1/pair.
+    PublisherBearer:
+      type: http
+      scheme: bearer
+      description: Publisher token (`pb_...`) created via POST /v1/tokens.
+    AdminBearer:
+      type: http
+      scheme: bearer
+      description: Operator-only ADMIN_TOKEN secret; never bundled in Android.
+  schemas:
+    OkResponse:
+      type: object
+      required: [ok]
+      properties:
+        ok:
+          type: boolean
+          const: true
+    HealthResponse:
+      type: object
+      required: [ok, version]
+      properties:
+        ok:
+          type: boolean
+        version:
+          type: string
+          example: "1"
+    ErrorEnvelope:
+      type: object
+      required: [error, request_id]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+        request_id:
+          type: string
+    AdminPairingCodeRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 80
+    AdminPairingCodeResponse:
+      type: object
+      required: [code, expires_at]
+      properties:
+        code:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+    PairRequest:
+      type: object
+      required: [code, installation_id, fcm_token, name]
+      properties:
+        code:
+          type: string
+        installation_id:
+          type: string
+        fcm_token:
+          type: string
+        name:
+          type: string
+    PairResponse:
+      type: object
+      required: [device_id, management_token]
+      properties:
+        device_id:
+          type: string
+          format: uuid
+        management_token:
+          type: string
+    DevicePatch:
+      type: object
+      properties:
+        fcm_token:
+          type: string
+        name:
+          type: string
+    TokenSummary:
+      type: object
+      required: [id, name, masked_token, enabled, allow_get]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        masked_token:
+          type: string
+          example: "pb_…1234"
+        enabled:
+          type: boolean
+        allow_get:
+          type: boolean
+        expires_at:
+          type: [string, "null"]
+          format: date-time
+        rate_per_minute:
+          type: [integer, "null"]
+    TokenCreated:
+      allOf:
+        - $ref: "#/components/schemas/TokenSummary"
+        - type: object
+          required: [token]
+          properties:
+            token:
+              type: string
+              description: Full `pb_` token returned once upon creation.
+    TokenList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/TokenSummary"
+    TokenCreate:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        allow_get:
+          type: boolean
+          default: false
+        expires_at:
+          type: [string, "null"]
+          format: date-time
+        rate_per_minute:
+          type: [integer, "null"]
+          minimum: 1
+          maximum: 600
+    TokenPatch:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        enabled:
+          type: boolean
+        expires_at:
+          type: [string, "null"]
+          format: date-time
+        allow_get:
+          type: boolean
+        rate_per_minute:
+          type: [integer, "null"]
+          minimum: 1
+          maximum: 600
+    NotificationAction:
+      type: object
+      required: [id, label, type]
+      properties:
+        id:
+          type: string
+          maxLength: 64
+        label:
+          type: string
+          maxLength: 40
+        type:
+          type: string
+          enum: [open_url, copy, acknowledge, dismiss]
+        value:
+          type: [string, "null"]
+          maxLength: 2048
+    PublishRequest:
+      type: object
+      additionalProperties: false
+      required: [title]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 150
+        subtitle:
+          type: string
+          maxLength: 500
+        message:
+          type: string
+          maxLength: 4000
+        image:
+          type: string
+          format: uri
+        icon:
+          type: string
+          format: uri
+        url:
+          type: string
+          format: uri
+        priority:
+          type: string
+          enum: [low, normal, high, urgent]
+          default: normal
+        channel:
+          type: string
+          pattern: "^[a-z0-9][a-z0-9_-]{0,63}$"
+          default: general
+        category:
+          type: string
+          maxLength: 64
+        source:
+          type: string
+          maxLength: 100
+        sound:
+          type: string
+          maxLength: 64
+        vibration:
+          type: boolean
+        color:
+          type: string
+          pattern: "^#[0-9a-fA-F]{6}$"
+        silent:
+          type: boolean
+        persistent:
+          type: boolean
+        timestamp:
+          type: string
+          format: date-time
+        ttl:
+          type: integer
+          minimum: 0
+          maximum: 2419200
+          default: 86400
+        tag:
+          type: string
+          maxLength: 128
+        group:
+          type: string
+          maxLength: 128
+        progress:
+          type: integer
+          minimum: 0
+        progress_max:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+        indeterminate:
+          type: boolean
+        timeout:
+          type: integer
+          minimum: 1
+          maximum: 2419200
+        visibility:
+          type: string
+          enum: [public, private, secret]
+          default: private
+        attachment:
+          type: string
+          format: uri
+        actions:
+          type: array
+          maxItems: 3
+          items:
+            $ref: "#/components/schemas/NotificationAction"
+        device:
+          type: string
+          maxLength: 128
+        metadata:
+          type: object
+          additionalProperties: true
+        id:
+          type: string
+          format: uuid
+    SendResponse:
+      type: object
+      required: [id, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [accepted]
+    FileDescriptor:
+      type: object
+      required: [id, kind, mime, bytes, expires_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum: [image, attachment]
+        name:
+          type: [string, "null"]
+        mime:
+          type: string
+        bytes:
+          type: integer
+        expires_at:
+          type: string
+          format: date-time
+    MessageRecord:
+      type: object
+      required: [id, device_id, received_at, status, payload, files]
+      properties:
+        id:
+          type: string
+          format: uuid
+        device_id:
+          type: string
+          format: uuid
+        received_at:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [accepted, fcm_accepted, fcm_failed, received, opened, acknowledged]
+        payload:
+          $ref: "#/components/schemas/PublishRequest"
+        files:
+          type: array
+          items:
+            $ref: "#/components/schemas/FileDescriptor"
+    MessagePage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/MessageRecord"
+        next_cursor:
+          type: [string, "null"]
+    ReceiptRequest:
+      type: object
+      additionalProperties: false
+      required: [event, event_id, at]
+      properties:
+        event:
+          type: string
+          enum: [received, opened, acknowledged]
+        event_id:
+          type: string
+          maxLength: 128
+        at:
+          type: string
+          format: date-time
+paths:
+  /health:
+    get:
+      summary: Unauthenticated Worker health check
+      responses:
+        "200":
+          description: Healthy Worker
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+  /v1/admin/pairing-codes:
+    post:
+      summary: Create a single-use 10-minute pairing code
+      security:
+        - AdminBearer: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminPairingCodeRequest"
+      responses:
+        "201":
+          description: Pairing code created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminPairingCodeResponse"
+        "401":
+          description: Invalid or missing admin token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /v1/pair:
+    post:
+      summary: Pair an Android device using a single-use pairing code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PairRequest"
+      responses:
+        "200":
+          description: Paired successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PairResponse"
+        "401":
+          description: Invalid, expired, or already used pairing code
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "429":
+          description: Pairing attempts rate limited
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /v1/devices/me:
+    patch:
+      summary: Update device FCM token or name
+      security:
+        - ManagementBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DevicePatch"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+    delete:
+      summary: Revoke paired device and all its publishing tokens
+      security:
+        - ManagementBearer: []
+      responses:
+        "200":
+          description: Revoked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /v1/tokens:
+    get:
+      summary: List publisher tokens belonging to the device (masked only)
+      security:
+        - ManagementBearer: []
+      responses:
+        "200":
+          description: Token list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenList"
+    post:
+      summary: Create a new publisher token
+      security:
+        - ManagementBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TokenCreate"
+      responses:
+        "201":
+          description: Token created (raw token shown once)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenCreated"
+  /v1/tokens/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    patch:
+      summary: Update publisher token metadata, status, expiry, allow_get, or rate limit
+      security:
+        - ManagementBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TokenPatch"
+      responses:
+        "200":
+          description: Updated token summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenSummary"
+        "404":
+          description: Token not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+    delete:
+      summary: Revoke publisher token
+      security:
+        - ManagementBearer: []
+      responses:
+        "200":
+          description: Revoked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+        "404":
+          description: Token not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /v1/send:
+    post:
+      summary: Publish a notification via JSON or multipart/form-data
+      security:
+        - PublisherBearer: []
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PublishRequest"
+          multipart/form-data:
+            schema:
+              type: object
+      responses:
+        "202":
+          description: Accepted and submitted to FCM
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SendResponse"
+        "400":
+          description: Validation error or unsupported feature
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "401":
+          description: Invalid, revoked, or expired token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "409":
+          description: Idempotency-Key reused with different payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "410":
+          description: Device FCM token is UNREGISTERED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "413":
+          description: Payload or file too large
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "429":
+          description: Rate limited or daily quota exceeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "503":
+          description: Transient FCM failure or attachments_disabled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+    get:
+      summary: Publish a notification via query parameters (requires token allow_get=true)
+      parameters:
+        - name: token
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: title
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "202":
+          description: Accepted and submitted to FCM
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SendResponse"
+        "403":
+          description: GET disabled on token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /v1/messages:
+    get:
+      summary: List paginated notification history for the authenticated device
+      security:
+        - ManagementBearer: []
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Message page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessagePage"
+  /v1/messages/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      summary: Fetch full notification payload and file descriptors
+      security:
+        - ManagementBearer: []
+      responses:
+        "200":
+          description: Full message record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageRecord"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /v1/messages/{id}/events:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      summary: Report monotonic device delivery/open/acknowledge receipt
+      security:
+        - ManagementBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReceiptRequest"
+      responses:
+        "200":
+          description: Receipt recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+        "404":
+          description: Message not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /v1/files/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: dl
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Optional short-lived HMAC download token `<expEpochSec>.<hmacHex>`
+    get:
+      summary: Download an uploaded image or attachment from R2
+      security:
+        - ManagementBearer: []
+        - {}
+      responses:
+        "200":
+          description: Binary file contents
+        "401":
+          description: Missing or invalid auth/download token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "403":
+          description: File belongs to another device
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "404":
+          description: File not found or expired
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "503":
+          description: attachments_disabled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"

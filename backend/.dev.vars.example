@@ -1,0 +1,9 @@
+# Copy to .dev.vars for local `wrangler dev` testing (never commit .dev.vars)
+# Generate random 32-byte hex secrets locally with:
+# node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+
+FCM_SERVICE_ACCOUNT_JSON=
+ADMIN_TOKEN=
+TOKEN_PEPPER=
+# Optional 32-byte hex key for encrypting stored FCM registration tokens at rest in D1:
+DEVICE_DATA_KEY=

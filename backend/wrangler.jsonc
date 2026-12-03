@@ -1,0 +1,32 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "pushbridge",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-03",
+  "workers_dev": true,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "pushbridge-db",
+      "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    "FCM_PROJECT_ID": "REPLACE_WITH_FIREBASE_PROJECT_ID",
+    "ATTACHMENTS_ENABLED": "false",
+    "DAILY_SEND_LIMIT": "500",
+    "RETENTION_DAYS": "30",
+    "MAX_MESSAGES_PER_DEVICE": "5000"
+  },
+  "triggers": {
+    "crons": ["*/5 * * * *"]
+  }
+  // Optional R2 bucket for multipart file uploads (requires R2 enabled in Cloudflare):
+  // "r2_buckets": [
+  //   {
+  //     "binding": "FILES",
+  //     "bucket_name": "pushbridge-files"
+  //   }
+  // ]
+}

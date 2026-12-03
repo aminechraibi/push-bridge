@@ -1,4 +1,4 @@
-name: PushBridge CI, Sign & Release
+name: Private Build, Sign & Release APK
 
 on:
   push:
@@ -19,11 +19,12 @@ permissions:
 jobs:
 
   # ==========================================================
-  # TEST & DEBUG BUILD
+  # TEST (ANDROID + BACKEND)
   # ==========================================================
 
   test:
-    name: Test & Debug Build
+    name: Run Android & Backend Tests
+    if: github.event.repository.private == true
     runs-on: ubuntu-latest
 
     steps:
@@ -81,6 +82,20 @@ jobs:
             gradle assembleDebug --no-daemon
           fi
 
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Verify Backend
+        working-directory: backend
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+
       - name: Upload Test Reports on Failure
         if: failure()
         uses: actions/upload-artifact@v4
@@ -96,17 +111,14 @@ jobs:
 
 
   # ==========================================================
-  # RELEASE (SIGNED APK + GITHUB RELEASE)
+  # RELEASE (SIGNED APK + PRIVATE GITHUB RELEASE)
   # ==========================================================
 
   release:
     name: Build Signed APK & Release
     needs:
       - test
-
-    # Do not expose signing secrets to pull requests.
-    if: github.event_name != 'pull_request'
-
+    if: github.event_name != 'pull_request' && github.event.repository.private == true
     runs-on: ubuntu-latest
 
     steps:
@@ -175,12 +187,15 @@ jobs:
         run: |
           set -e
           if git rev-parse "$RELEASE_TAG" >/dev/null 2>&1; then
-            echo "ERROR: Git tag '$RELEASE_TAG' already exists. Increase versionName and versionCode before releasing."
-            exit 1
+            echo "Tag '$RELEASE_TAG' already exists; skipping release. Bump versionName and versionCode in app/build.gradle.kts to publish a new APK release."
+            echo "SKIP_RELEASE=true" >> "$GITHUB_ENV"
+          else
+            echo "SKIP_RELEASE=false" >> "$GITHUB_ENV"
+            echo "Tag $RELEASE_TAG is available."
           fi
-          echo "Tag $RELEASE_TAG is available."
 
       - name: Validate Signing Secrets
+        if: env.SKIP_RELEASE != 'true'
         shell: bash
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -196,6 +211,7 @@ jobs:
           echo "All required signing secrets are present."
 
       - name: Restore Release Keystore & Require Firebase Config
+        if: env.SKIP_RELEASE != 'true'
         shell: bash
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -231,11 +247,12 @@ jobs:
             echo "Restored app/google-services.json from GOOGLE_SERVICES_JSON_BASE64."
           else
             echo "ERROR: app/google-services.json is missing and GOOGLE_SERVICES_JSON_BASE64 secret is not set."
-            echo "FCM is required for PushBridge releases. Commit app/google-services.json or add GOOGLE_SERVICES_JSON_BASE64."
+            echo "FCM is required for PushBridge releases. Add GOOGLE_SERVICES_JSON_BASE64 to this private repository's secrets."
             exit 1
           fi
 
       - name: Verify Release Keystore & Show Fingerprints
+        if: env.SKIP_RELEASE != 'true'
         shell: bash
         env:
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
@@ -254,6 +271,7 @@ jobs:
           fi
 
       - name: Build Signed Release APK
+        if: env.SKIP_RELEASE != 'true'
         env:
           KEYSTORE_PATH: ${{ env.KEYSTORE_PATH }}
           STORE_PASSWORD: ${{ env.STORE_PASSWORD }}
@@ -266,6 +284,7 @@ jobs:
           fi
 
       - name: Prepare & Rename Release APK
+        if: env.SKIP_RELEASE != 'true'
         shell: bash
         run: |
           set -e
@@ -283,6 +302,7 @@ jobs:
           echo "APK: $OUTPUT_FILE"
 
       - name: Verify APK Signature
+        if: env.SKIP_RELEASE != 'true'
         shell: bash
         run: |
           set -e
@@ -291,6 +311,7 @@ jobs:
           "$APKSIGNER" verify --verbose --print-certs "$APK_OUTPUT"
 
       - name: Create SHA-256 Checksum
+        if: env.SKIP_RELEASE != 'true'
         shell: bash
         run: |
           set -e
@@ -298,6 +319,7 @@ jobs:
           cat "${APK_OUTPUT}.sha256"
 
       - name: Upload Workflow Artifact
+        if: env.SKIP_RELEASE != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: pushbridge-${{ env.RELEASE_TAG }}
@@ -308,6 +330,7 @@ jobs:
           retention-days: 30
 
       - name: Create Git Tag
+        if: env.SKIP_RELEASE != 'true'
         shell: bash
         run: |
           set -e
@@ -317,6 +340,7 @@ jobs:
           git push origin "$RELEASE_TAG"
 
       - name: Create GitHub Release
+        if: env.SKIP_RELEASE != 'true'
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ env.RELEASE_TAG }}
@@ -329,17 +353,9 @@ jobs:
             **Version Code:** `${{ env.VERSION_CODE }}`
             **Application ID:** `com.pushbridge.app`
 
-            ### Highlights
-            - Native Jetpack Compose notification inbox with search, filters, favorites, archive, and raw metadata viewer
-            - Direct HTTPS Cloudflare Worker v1 integration (`GET /health`, pairing, token CRUD, cursor sync, delivery receipts)
-            - Data-only FCM receiver with pre-created notification channels, quiet hours, and WorkManager sync/outbox retry
-            - Android Keystore AES-256-GCM credential storage excluded from cloud backups
-            - 8-tab Settings including offline Setup Guide, EN/FR/AR (RTL) localization, and About
-
             ### Installation
             1. Download `pushbridge-${{ env.RELEASE_TAG }}.apk` below and install it on Android 8.0+ (API 26+).
-            2. Ensure your build includes `google-services.json` from the same Firebase project as your PushBridge Worker.
-            3. Enter your deployed HTTPS Worker URL and pairing code in Onboarding or **Settings > Connection**.
+            2. Pair with your deployed PushBridge Cloudflare Worker in Onboarding or **Settings > Connection**.
 
             ### Integrity
             Verify the download using the attached `.apk.sha256` checksum file.
