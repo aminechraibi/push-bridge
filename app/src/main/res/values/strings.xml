@@ -1,0 +1,158 @@
+<resources>
+    <string name="app_name">PushBridge</string>
+    <string name="app_tagline">Personal notification inbox from PCs, scripts, websites &amp; IoT</string>
+
+    <!-- Navigation -->
+    <string name="nav_inbox">Inbox</string>
+    <string name="nav_builder">Send</string>
+    <string name="nav_settings">Settings</string>
+    <string name="action_back">Back</string>
+    <string name="action_copy">Copy</string>
+    <string name="action_share">Share</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_close">Close</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_sync">Sync</string>
+    <string name="copied_to_clipboard">Copied to clipboard</string>
+
+    <!-- Inbox -->
+    <string name="inbox_title">Inbox</string>
+    <string name="inbox_search_hint">Search title, source, channel…</string>
+    <string name="inbox_unread_badge">%1$d unread</string>
+    <string name="inbox_filter_all">All</string>
+    <string name="inbox_filter_unread">Unread</string>
+    <string name="inbox_filter_favorites">Starred</string>
+    <string name="inbox_filter_archived">Archived</string>
+    <string name="inbox_empty_title">No notifications yet</string>
+    <string name="inbox_empty_body">Pair this device with your PushBridge Worker and send your first notification via cURL or the Send tab.</string>
+    <string name="inbox_unpaired_banner_title">Device not paired</string>
+    <string name="inbox_unpaired_banner_body">Configure your Worker URL and pair this device to start receiving push alerts.</string>
+    <string name="inbox_setup_cta">Set up device</string>
+    <string name="inbox_open_guide">Setup Guide</string>
+
+    <!-- Onboarding / Pairing -->
+    <string name="onboarding_title">Connect PushBridge</string>
+    <string name="onboarding_subtitle">Point this device to your own Cloudflare Worker backend. No admin secrets are ever stored on Android.</string>
+    <string name="onboarding_step_url">1. Worker Origin (HTTPS)</string>
+    <string name="onboarding_url_hint">https://pushbridge.YOUR_SUBDOMAIN.workers.dev</string>
+    <string name="onboarding_test_connection">Test Connection</string>
+    <string name="onboarding_connection_ok">Connected • API v%1$s</string>
+    <string name="onboarding_step_device">2. Device &amp; Pairing Code</string>
+    <string name="onboarding_device_name">Device name</string>
+    <string name="onboarding_pairing_code">One-time pairing code</string>
+    <string name="onboarding_pairing_code_hint">Generated via scripts/pair.mjs (10 min expiry)</string>
+    <string name="onboarding_step_permissions">3. Notifications &amp; FCM</string>
+    <string name="onboarding_grant_notifications">Allow Notifications</string>
+    <string name="onboarding_notifications_granted">Notification permission granted</string>
+    <string name="onboarding_notifications_denied">Notifications blocked — alerts stay in inbox only</string>
+    <string name="onboarding_fcm_ready">FCM token ready (%1$s)</string>
+    <string name="onboarding_fcm_missing">google-services.json missing or Play Services unavailable</string>
+    <string name="onboarding_pair_button">Pair Device</string>
+    <string name="onboarding_skip_for_now">Explore offline &amp; Setup Guide</string>
+    <string name="pairing_status_paired">Paired</string>
+    <string name="pairing_status_unpaired">Not paired</string>
+
+    <!-- Settings Tabs -->
+    <string name="settings_title">Settings</string>
+    <string name="tab_connection">Connection</string>
+    <string name="tab_device_pairing">Device &amp; Pairing</string>
+    <string name="tab_notifications">Notifications</string>
+    <string name="tab_api_tokens">API &amp; Tokens</string>
+    <string name="tab_storage_data">Storage &amp; Data</string>
+    <string name="tab_appearance">Appearance</string>
+    <string name="tab_setup_guide">Setup Guide</string>
+    <string name="tab_about">About</string>
+
+    <!-- Connection Tab -->
+    <string name="conn_worker_url_label">Worker Base URL</string>
+    <string name="conn_api_version">API Contract Version</string>
+    <string name="conn_pairing_state">Pairing Status</string>
+    <string name="conn_device_id">Device ID</string>
+    <string name="conn_fcm_status">FCM Registration</string>
+    <string name="conn_last_sync">Last Successful Sync</string>
+    <string name="conn_last_error">Last Error</string>
+    <string name="conn_timeouts">Network Timeouts (seconds)</string>
+    <string name="conn_connect_timeout">Connect timeout (1–60s)</string>
+    <string name="conn_read_timeout">Read timeout (1–120s)</string>
+    <string name="conn_endpoints_title">v1 Endpoints</string>
+    <string name="conn_host_change_warning">Changing the Worker URL cancels active jobs, wipes prior credentials/inbox, and requires re-pairing.</string>
+    <string name="conn_firebase_diagnostics">Firebase Client Config (Read-only)</string>
+    <string name="conn_copy_diagnostics">Copy Redacted Diagnostics</string>
+
+    <!-- Device & Pairing Tab -->
+    <string name="device_update_name">Update Device Name</string>
+    <string name="device_sync_fcm">Refresh &amp; Sync FCM Token</string>
+    <string name="device_unpair">Unpair Device</string>
+    <string name="device_unpair_confirm_title">Unpair this device?</string>
+    <string name="device_unpair_confirm_body">This revokes the device and its publishing tokens on the backend, then clears local credentials.</string>
+    <string name="device_unpair_offline_warning">Could not reach backend to revoke remotely. Wipe local credentials anyway? Remote revocation will remain pending until revoked on server.</string>
+    <string name="device_wipe_local">Wipe Local Credentials</string>
+
+    <!-- Notifications Tab -->
+    <string name="notif_channels_title">Pre-created Channels</string>
+    <string name="notif_open_system_settings">Open Android Channel Settings</string>
+    <string name="notif_default_priority">Default Priority</string>
+    <string name="notif_sound">Notification Sound</string>
+    <string name="notif_vibration">Vibration</string>
+    <string name="notif_quiet_hours">Quiet Hours</string>
+    <string name="notif_quiet_hours_desc">Suppress alert sound/popups locally during window while keeping inbox history</string>
+    <string name="notif_quiet_start">Start (HH:MM)</string>
+    <string name="notif_quiet_end">End (HH:MM)</string>
+    <string name="notif_lockscreen_privacy">Show sensitive details on lock screen</string>
+    <string name="notif_lockscreen_privacy_desc">Local override; never exposes incoming secret visibility notifications</string>
+
+    <!-- API & Tokens Tab -->
+    <string name="tokens_create_title">Create Publisher Token</string>
+    <string name="tokens_name_hint">Token label (e.g. Build Server)</string>
+    <string name="tokens_allow_get">Allow GET /v1/send (opt-in)</string>
+    <string name="tokens_get_warning">Warning: GET puts the token in the URL query string where proxies, browser history, and link previews can leak it. Prefer POST.</string>
+    <string name="tokens_rate_limit">Rate limit (req/min)</string>
+    <string name="tokens_store_opt_in">Store publisher token encrypted locally for quick Send tab tests</string>
+    <string name="tokens_reveal_once_title">Copy your new token now</string>
+    <string name="tokens_reveal_once_body">The full secret is shown only once by the backend.</string>
+    <string name="tokens_masked_list_title">Your Publisher Tokens</string>
+    <string name="tokens_pair_required">Pair this device first to manage publisher tokens.</string>
+
+    <!-- Storage & Data Tab -->
+    <string name="storage_history_days">Keep local history (days)</string>
+    <string name="storage_history_max">Max local messages</string>
+    <string name="storage_cache_mib">Attachment cache quota (MiB)</string>
+    <string name="storage_auto_images">Auto-download HTTPS images</string>
+    <string name="storage_auto_attachments">Auto-download attachments</string>
+    <string name="storage_wifi_only">Download media on Wi-Fi only</string>
+    <string name="storage_clear_cache">Clear Media Cache</string>
+    <string name="storage_clear_history">Prune Old Messages</string>
+
+    <!-- Appearance Tab -->
+    <string name="appearance_theme">Theme</string>
+    <string name="theme_system">System default</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="appearance_language">Language</string>
+    <string name="lang_system">System default</string>
+    <string name="lang_en">English</string>
+    <string name="lang_fr">Français</string>
+    <string name="lang_ar">العربية (RTL)</string>
+
+    <!-- Setup Guide -->
+    <string name="guide_header">Offline Deployment &amp; Setup Guide</string>
+    <string name="guide_subheader">Follow Developer Setup once per backend/APK build, then End-User Setup on each phone.</string>
+    <string name="guide_role_developer">Developer Setup</string>
+    <string name="guide_role_user">Device Setup</string>
+    <string name="guide_mark_done">Mark completed</string>
+    <string name="guide_verified">Verified</string>
+    <string name="guide_open_docs">Open Official Docs</string>
+
+    <!-- About & Support -->
+    <string name="about_version_label">Version</string>
+    <string name="about_api_label">API Contract</string>
+    <string name="about_build_label">Build Type</string>
+    <string name="about_privacy_title">Privacy &amp; Security</string>
+    <string name="about_privacy_body">PushBridge connects exclusively to the HTTPS Worker you configure. Management tokens are encrypted with Android Keystore AES-GCM and excluded from cloud backups. No AI runtime, analytics, or tracking SDKs are included.</string>
+    <string name="about_licenses_title">Open-Source Dependencies</string>
+    <string name="support_heading">☕ Support</string>
+    <string name="support_copy">Found this useful? A coffee goes a long way ☕</string>
+    <string name="support_button_label">Buy Me a Coffee at ko-fi.com</string>
+    <string name="support_no_browser">No browser app found to open the link.</string>
+</resources>

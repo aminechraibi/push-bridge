@@ -1,0 +1,6 @@
+{
+  "name": "PushBridge",
+  "description": "Personal push notification inbox and bridge from PCs, scripts, websites, and IoT via FCM.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

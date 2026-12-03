@@ -1,0 +1,158 @@
+<resources>
+    <string name="app_name">PushBridge</string>
+    <string name="app_tagline">صندوق إشعارات شخصي من الحواسيب والسكربتات والمواقع وإنترنت الأشياء عبر FCM</string>
+
+    <!-- Navigation -->
+    <string name="nav_inbox">الوارد</string>
+    <string name="nav_builder">إرسال</string>
+    <string name="nav_settings">الإعدادات</string>
+    <string name="action_back">رجوع</string>
+    <string name="action_copy">نسخ</string>
+    <string name="action_share">مشاركة</string>
+    <string name="action_save">حفظ</string>
+    <string name="action_cancel">إلغاء</string>
+    <string name="action_close">إغلاق</string>
+    <string name="action_retry">إعادة المحاولة</string>
+    <string name="action_sync">مزامنة</string>
+    <string name="copied_to_clipboard">تم النسخ إلى الحافظة</string>
+
+    <!-- Inbox -->
+    <string name="inbox_title">صندوق الوارد</string>
+    <string name="inbox_search_hint">ابحث في العنوان، المصدر، القناة…</string>
+    <string name="inbox_unread_badge">%1$d غير مقروء</string>
+    <string name="inbox_filter_all">الكل</string>
+    <string name="inbox_filter_unread">غير مقروء</string>
+    <string name="inbox_filter_favorites">المفضلة</string>
+    <string name="inbox_filter_archived">المؤرشف</string>
+    <string name="inbox_empty_title">لا توجد إشعارات بعد</string>
+    <string name="inbox_empty_body">قم بإقران هذا الجهاز بخادم PushBridge Worker وأرسل أول إشعار عبر cURL أو تبويب الإرسال.</string>
+    <string name="inbox_unpaired_banner_title">الجهاز غير مقترن</string>
+    <string name="inbox_unpaired_banner_body">أعدّ رابط Worker وأقرن هذا الجهاز لبدء استقبال التنبيهات الفورية.</string>
+    <string name="inbox_setup_cta">إعداد الجهاز</string>
+    <string name="inbox_open_guide">دليل الإعداد</string>
+
+    <!-- Onboarding / Pairing -->
+    <string name="onboarding_title">ربط PushBridge</string>
+    <string name="onboarding_subtitle">اربط هذا الجهاز بخادم Cloudflare Worker الخاص بك. لا يتم تخزين أي أسرار إدارة على أندرويد.</string>
+    <string name="onboarding_step_url">1. رابط Worker (HTTPS)</string>
+    <string name="onboarding_url_hint">https://pushbridge.YOUR_SUBDOMAIN.workers.dev</string>
+    <string name="onboarding_test_connection">اختبار الاتصال</string>
+    <string name="onboarding_connection_ok">متصل • API v%1$s</string>
+    <string name="onboarding_step_device">2. الجهاز ورمز الإقران</string>
+    <string name="onboarding_device_name">اسم الجهاز</string>
+    <string name="onboarding_pairing_code">رمز إقران لمرة واحدة</string>
+    <string name="onboarding_pairing_code_hint">يُنشأ عبر scripts/pair.mjs (صالح 10 دقائق)</string>
+    <string name="onboarding_step_permissions">3. الإشعارات و FCM</string>
+    <string name="onboarding_grant_notifications">السماح بالإشعارات</string>
+    <string name="onboarding_notifications_granted">تم منح إذن الإشعارات</string>
+    <string name="onboarding_notifications_denied">الإشعارات محظورة — تبقى في الصندوق فقط</string>
+    <string name="onboarding_fcm_ready">رمز FCM جاهز (%1$s)</string>
+    <string name="onboarding_fcm_missing">ملف google-services.json مفقود أو خدمات Play غير متاحة</string>
+    <string name="onboarding_pair_button">إقران الجهاز</string>
+    <string name="onboarding_skip_for_now">التصفح دون اتصال ودليل الإعداد</string>
+    <string name="pairing_status_paired">مقترن</string>
+    <string name="pairing_status_unpaired">غير مقترن</string>
+
+    <!-- Settings Tabs -->
+    <string name="settings_title">الإعدادات</string>
+    <string name="tab_connection">الاتصال</string>
+    <string name="tab_device_pairing">الجهاز والإقران</string>
+    <string name="tab_notifications">الإشعارات</string>
+    <string name="tab_api_tokens">API والرموز</string>
+    <string name="tab_storage_data">التخزين والبيانات</string>
+    <string name="tab_appearance">المظهر</string>
+    <string name="tab_setup_guide">دليل الإعداد</string>
+    <string name="tab_about">حول التطبيق</string>
+
+    <!-- Connection Tab -->
+    <string name="conn_worker_url_label">رابط Worker الأساسي</string>
+    <string name="conn_api_version">إصدار عقد API</string>
+    <string name="conn_pairing_state">حالة الإقران</string>
+    <string name="conn_device_id">معرّف الجهاز</string>
+    <string name="conn_fcm_status">تسجيل FCM</string>
+    <string name="conn_last_sync">آخر مزامنة ناجحة</string>
+    <string name="conn_last_error">آخر خطأ</string>
+    <string name="conn_timeouts">مهل الشبكة (بالثواني)</string>
+    <string name="conn_connect_timeout">مهلة الاتصال (1–60 ث)</string>
+    <string name="conn_read_timeout">مهلة القراءة (1–120 ث)</string>
+    <string name="conn_endpoints_title">نقاط النهاية v1</string>
+    <string name="conn_host_change_warning">تغيير رابط Worker يلغي المهام الجارية، ويمسح بيانات الاعتماد والصندوق السابقين، ويتطلب إعادة الإقران.</string>
+    <string name="conn_firebase_diagnostics">إعدادات عميل Firebase (للقراءة فقط)</string>
+    <string name="conn_copy_diagnostics">نسخ التشخيص المنقح</string>
+
+    <!-- Device & Pairing Tab -->
+    <string name="device_update_name">تحديث اسم الجهاز</string>
+    <string name="device_sync_fcm">تحديث ومزامنة رمز FCM</string>
+    <string name="device_unpair">إلغاء إقران الجهاز</string>
+    <string name="device_unpair_confirm_title">إلغاء إقران هذا الجهاز؟</string>
+    <string name="device_unpair_confirm_body">يبطل هذا الجهاز ورموز النشر الخاصة به على الخادم، ثم يمسح بيانات الاعتماد المحلية.</string>
+    <string name="device_unpair_offline_warning">تعذر الوصول إلى الخادم للإلغاء عن بُعد. هل تريد مسح بيانات الاعتماد المحلية على أي حال؟</string>
+    <string name="device_wipe_local">مسح بيانات الاعتماد المحلية</string>
+
+    <!-- Notifications Tab -->
+    <string name="notif_channels_title">القنوات المنشأة مسبقاً</string>
+    <string name="notif_open_system_settings">فتح إعدادات قنوات أندرويد</string>
+    <string name="notif_default_priority">الأولوية الافتراضية</string>
+    <string name="notif_sound">صوت الإشعار</string>
+    <string name="notif_vibration">الاهتزاز</string>
+    <string name="notif_quiet_hours">ساعات الهدوء</string>
+    <string name="notif_quiet_hours_desc">كتم الصوت والنوافذ المنبثقة محلياً خلال الفترة مع حفظ السجل</string>
+    <string name="notif_quiet_start">البداية (HH:MM)</string>
+    <string name="notif_quiet_end">النهاية (HH:MM)</string>
+    <string name="notif_lockscreen_privacy">إظهار التفاصيل الحساسة على شاشة القفل</string>
+    <string name="notif_lockscreen_privacy_desc">تجاوز محلي؛ لا يكشف أبداً الإشعارات السرية</string>
+
+    <!-- API & Tokens Tab -->
+    <string name="tokens_create_title">إنشاء رمز ناشر</string>
+    <string name="tokens_name_hint">اسم الرمز (مثلاً خادم البناء)</string>
+    <string name="tokens_allow_get">السماح بـ GET /v1/send (اختياري)</string>
+    <string name="tokens_get_warning">تحذير: يضع طلب GET الرمز في الرابط حيث قد يتسرب عبر السجلات أو معاينة الروابط. يُفضل POST.</string>
+    <string name="tokens_rate_limit">حد المعدل (طلب/دقيقة)</string>
+    <string name="tokens_store_opt_in">حفظ رمز الناشر مشفراً محلياً لاختبارات الإرسال السريع</string>
+    <string name="tokens_reveal_once_title">انسخ رمزك الجديد الآن</string>
+    <string name="tokens_reveal_once_body">يعرض الخادم الرمز الكامل مرة واحدة فقط.</string>
+    <string name="tokens_masked_list_title">رموز الناشر الخاصة بك</string>
+    <string name="tokens_pair_required">أقرن هذا الجهاز أولاً لإدارة رموز الناشر.</string>
+
+    <!-- Storage & Data Tab -->
+    <string name="storage_history_days">الاحتفاظ بالسجل المحلي (أيام)</string>
+    <string name="storage_history_max">الحد الأقصى للرسائل المحلية</string>
+    <string name="storage_cache_mib">حصة ذاكرة المرفقات (م.ب)</string>
+    <string name="storage_auto_images">تنزيل صور HTTPS تلقائياً</string>
+    <string name="storage_auto_attachments">تنزيل المرفقات تلقائياً</string>
+    <string name="storage_wifi_only">التنزيل عبر Wi-Fi فقط</string>
+    <string name="storage_clear_cache">مسح ذاكرة الوسائط</string>
+    <string name="storage_clear_history">حذف الرسائل القديمة</string>
+
+    <!-- Appearance Tab -->
+    <string name="appearance_theme">السمة</string>
+    <string name="theme_system">افتراضي النظام</string>
+    <string name="theme_light">فاتح</string>
+    <string name="theme_dark">داكن</string>
+    <string name="appearance_language">اللغة</string>
+    <string name="lang_system">افتراضي النظام</string>
+    <string name="lang_en">English</string>
+    <string name="lang_fr">Français</string>
+    <string name="lang_ar">العربية (RTL)</string>
+
+    <!-- Setup Guide -->
+    <string name="guide_header">دليل النشر والإعداد دون اتصال</string>
+    <string name="guide_subheader">اتبع إعداد المطور مرة واحدة لكل خادم/APK، ثم إعداد الجهاز على كل هاتف.</string>
+    <string name="guide_role_developer">إعداد المطور</string>
+    <string name="guide_role_user">إعداد الجهاز</string>
+    <string name="guide_mark_done">تحديد كمكتمل</string>
+    <string name="guide_verified">تم التحقق</string>
+    <string name="guide_open_docs">فتح التوثيق الرسمي</string>
+
+    <!-- About & Support -->
+    <string name="about_version_label">الإصدار</string>
+    <string name="about_api_label">عقد API</string>
+    <string name="about_build_label">نوع البناء</string>
+    <string name="about_privacy_title">الخصوصية والأمان</string>
+    <string name="about_privacy_body">يتصل PushBridge حصرياً بخادم HTTPS Worker الذي تحدده. تُشفّر رموز الإدارة عبر Android Keystore AES-GCM وتُستثنى من النسخ الاحتياطي السحابي. لا يتضمن أي ذكاء اصطناعي أو تحليلات أو تتبع.</string>
+    <string name="about_licenses_title">المكتبات مفتوحة المصدر</string>
+    <string name="support_heading">☕ Support</string>
+    <string name="support_copy">Found this useful? A coffee goes a long way ☕</string>
+    <string name="support_button_label">Buy Me a Coffee at ko-fi.com</string>
+    <string name="support_no_browser">لم يتم العثور على متصفح لفتح الرابط.</string>
+</resources>
