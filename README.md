@@ -1,94 +1,166 @@
-# PushBridge (Android)
+# PushBridge — Self-Hosted Push Notifications for Android (Cloudflare Workers + FCM)
 
-Native Android notification inbox built with Kotlin and Jetpack Compose for receiving alerts from PCs, scripts, websites, and IoT devices via Firebase Cloud Messaging (FCM) and your own PushBridge Cloudflare Worker backend.
+**PushBridge** is a free, open-source, self-hosted **push notification gateway** and **native Android notification inbox** built with **Kotlin, Jetpack Compose, Cloudflare Workers, D1, and Firebase Cloud Messaging (FCM HTTP v1)**.
 
-## Highlights
-- **Native Kotlin & Jetpack Compose** (`minSdk = 26`, `applicationId = com.pushbridge.app`)
-- **Inbox & Metadata Viewer**: Unread count, search, source/channel/status filters, favorites, archive, copy/share, and raw JSON payload viewer
-- **Onboarding & Pairing**: Worker HTTPS origin validation, `GET /health` check, one-time 10-minute pairing code, `POST_NOTIFICATIONS` runtime flow, and FCM registration diagnostics
-- **Security**: Android Keystore AES-256-GCM credential storage excluded from cloud backups, strict HTTPS origin validation, cross-origin redirect rejection, and zero bundled admin/AI secrets
-- **Settings (8 Tabs)**: Connection, Device & Pairing, Notifications, API & Tokens, Storage & Data, Appearance (System/Light/Dark + EN/FR/AR with RTL), offline Setup Guide, and About
+Send instant mobile alerts to your Android phone from **cURL, PowerShell, GitHub Actions, Python, Node.js, cron jobs, websites, homelab servers, and IoT scripts** over a private HTTPS webhook — **without paying for a VPS or running a 24/7 Docker server**.
 
----
-
-## Firebase Setup (`app/google-services.json`)
-
-PushBridge uses Firebase Cloud Messaging (FCM) as its core push transport. To build a working APK that can pair and receive live push notifications:
-
-1. Create a Firebase project (the same project used by your PushBridge Cloudflare Worker's `FCM_SERVICE_ACCOUNT_JSON`).
-2. Register an Android app in Firebase Console with package name **`com.pushbridge.app`** (or update `applicationId` in `app/build.gradle.kts` first if customizing it).
-3. Download `google-services.json` and place it at `app/google-services.json` for local builds.
-
-### Is it safe to push `app/google-services.json` to a public GitHub repo?
-
-**Yes, technically—with one important caveat:**
-
-- `google-services.json` only contains **public client identifiers** (`project_id`, `project_number`, `mobilesdk_app_id`, and an Android client `api_key`). Those values are compiled into your APK anyway, and it does **not** contain private admin or `FCM_SERVICE_ACCOUNT_JSON` credentials.
-- **However, for a public repo, it is still better not to commit your personal `google-services.json`**, because anyone cloning your repo could reuse your Firebase project ID / API key against your quota, and other contributors will need their own Firebase project anyway.
-- **Best practice if you keep the repo public:**
-  1. Keep `app/google-services.json` out of Git (add it to `.gitignore` locally if needed) and store it in the **`GOOGLE_SERVICES_JSON_BASE64`** GitHub secret for CI releases.
-  2. In **Google Cloud Console → APIs & Services → Credentials**, restrict your Android API key to your exact package name (`com.pushbridge.app`) and release signing certificate **SHA-1**, and allow only the Firebase APIs your app uses.
-- **Never commit** `FCM_SERVICE_ACCOUNT_JSON`, `ADMIN_TOKEN`, `TOKEN_PEPPER`, or release `.jks` keystores anywhere in the repository.
+![Android](https://img.shields.io/badge/Android-Kotlin%20%2B%20Jetpack%20Compose-3DDC84?logo=android&logoColor=white)
+![Material 3](https://img.shields.io/badge/UI-Material%20Design%203-6750A4)
+![Cloudflare Workers](https://img.shields.io/badge/Backend-Cloudflare%20Workers%20%2B%20D1-F38020?logo=cloudflare&logoColor=white)
+![Firebase](https://img.shields.io/badge/Push-FCM%20HTTP%20v1-FFCA28?logo=firebase&logoColor=black)
+![TypeScript](https://img.shields.io/badge/Worker-TypeScript-3178C6?logo=typescript&logoColor=white)
 
 ---
 
-## GitHub Actions CI & Private Release
+## Why PushBridge? (Serverless Pushover / ntfy / Gotify Alternative)
+
+- **Zero Server Hosting Costs:** Runs completely on **Cloudflare Workers + D1 Free Tier** and **Firebase Spark (Free)** — no VPS, no always-on polling service, no Firebase Cloud Functions billing plan required.
+- **Send Alerts From Anywhere:** One simple `POST /v1/send` HTTPS call (or opt-in `GET` webhook) works from **Linux/macOS terminals, Windows PowerShell, CI/CD pipelines, monitoring alerts, and smart-home scripts**.
+- **Native Android Inbox (`minSdk 26`):** Stores notification history offline with Room, unread counters, search, channel/source/status filters, favorites, archive, copy/share, and a raw JSON metadata viewer.
+- **Security First:** Android Keystore AES-256-GCM credential encryption (excluded from cloud backups), single-use 10-minute pairing codes, scoped `pb_` publisher tokens with per-token rate limits, idempotency conflict protection, and zero bundled admin secrets.
+- **Multi-Language & Adaptive UI:** Material 3 Light/Dark/System themes, **English, French, and Arabic (full RTL)**, plus tablet/foldable NavigationRail support.
+
+---
+
+## Send a Push Notification in Seconds
+
+```bash
+curl -X POST "https://pushbridge.YOUR_SUBDOMAIN.workers.dev/v1/send" \
+  -H "Authorization: Bearer pb_YOUR_PUBLISHER_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Deploy Finished","subtitle":"Production build passed","priority":"high","channel":"deployments"}'
+```
+
+**Windows PowerShell:**
+```powershell
+Invoke-RestMethod -Method Post `
+  -Uri "https://pushbridge.YOUR_SUBDOMAIN.workers.dev/v1/send" `
+  -Headers @{ Authorization = "Bearer pb_YOUR_PUBLISHER_TOKEN" } `
+  -ContentType "application/json" `
+  -Body '{"title":"Backup Complete","subtitle":"NAS snapshot verified","priority":"normal"}'
+```
+
+Supports rich notification fields (`title`, `subtitle`, `message`, `priority`, `channel`, `tag`, `group`, `progress`/`progress_max`, `url`, `image`, `actions`, custom `metadata` JSON, `ttl`, `silent`, and `Idempotency-Key`).
+
+---
+
+## Architecture
+
+```text
+Scripts / CI / Homelab / IoT
+        │  HTTPS POST /v1/send (Bearer pb_...)
+        ▼
+Cloudflare Worker (TypeScript)
+  ├── Cloudflare D1 (devices, hashed tokens, message history, receipts, rate limits)
+  ├── Cloudflare R2 (optional binary image/attachment uploads)
+  └── Cron Trigger (bounded FCM retry + 30-day retention cleanup)
+        │  FCM HTTP v1 (RS256 Service Account OAuth2)
+        ▼
+PushBridge Android App (Kotlin + Jetpack Compose + Room)
+```
+
+---
+
+## Project Structure & Documentation
+
+| Path | Description | Guide |
+|---|---|---|
+| `app/` | Native Android Kotlin + Jetpack Compose client (`com.pushbridge.app`) | [Implementation Status](./IMPLEMENTATION_STATUS.md) |
+| `backend/` | Self-hosted Cloudflare Worker + D1 + FCM v1 API server | [Easy Backend Setup](./backend/README.md) · [Full Deployment](./backend/DEPLOYMENT.md) · [OpenAPI Spec](./backend/openapi.yaml) |
+| `.github/workflows/` | Split Public CI (`ci-public.yml`) & Private Signed APK Release (`private-release.yml`) | [Private APK Release Guide](./PRIVATE_RELEASE_SETUP.md) |
+
+---
+
+## Key Features
+
+### Android Client (`app/`)
+- **Inbox & Detail Viewer:** Unread badge, instant search, filters (All / Unread / Favorites / Archived), priority pills (`low`, `normal`, `high`, `urgent`), clickable HTTPS links, and raw JSON metadata inspector.
+- **Built-in Payload Builder & Snippet Generator:** Test notifications from your phone and copy ready-to-run **cURL, PowerShell, Python, Backend JS, and GET URL** snippets.
+- **FCM Channels & Quiet Hours:** Pre-created Android notification channels (`pb_urgent`, `pb_high`, `pb_normal`, `pb_low`, `pb_silent`), configurable quiet hours, sound/vibration controls, and lock-screen visibility.
+- **8-Tab Settings & Offline Setup Guide:** Connection diagnostics, Device & Pairing, Notifications, API & Tokens (`pb_` creation & rate limits), Storage & Data, Appearance (EN/FR/AR + RTL), interactive Setup Guide, and About.
+
+### Cloudflare Worker Backend (`backend/`)
+- **Zero-Dependency FCM HTTP v1 Client:** Signs Google OAuth2 JWT assertions with Web Crypto (`RSASSA-PKCS1-v1_5`), caches access tokens, retries `401` refreshes, and marks `UNREGISTERED` devices automatically.
+- **Token & Device Isolation:** Separate `mg_` device management tokens and `pb_` publisher tokens (HMAC-SHA256 hashed with `TOKEN_PEPPER`), `allow_get` opt-in guard, per-token rate limiting, and daily quota protection (`DAILY_SEND_LIMIT`).
+- **Reliable Delivery Tracking:** `Idempotency-Key` deduplication (`409` conflict guard), cursor pagination, monotonic receipt states (`accepted -> fcm_accepted -> received -> opened -> acknowledged`), and 5-minute Cron retries.
+
+---
+
+## Quick Start
+
+### 1. Deploy the Self-Hosted Backend (5 Minutes)
+Follow the step-by-step guide in **[`backend/README.md`](./backend/README.md)** to create your Cloudflare D1 database, upload your Firebase service-account JSON and secrets, and deploy your Worker (`https://pushbridge.<your-subdomain>.workers.dev`).
+
+### 2. Firebase Setup (`app/google-services.json`)
+PushBridge uses Firebase Cloud Messaging (FCM) to deliver push notifications:
+1. Open the same Firebase project used for your backend's `FCM_SERVICE_ACCOUNT_JSON`.
+2. Register an Android app with package name **`com.pushbridge.app`** (or update `applicationId` in `app/build.gradle.kts`).
+3. Download `google-services.json` and place it at `app/google-services.json` for local builds — or Base64-encode it into your private GitHub Actions secret **`GOOGLE_SERVICES_JSON_BASE64`**.
+
+#### Is it safe to push `app/google-services.json` to a public GitHub repo?
+- `google-services.json` contains **public client identifiers** (`project_id`, `project_number`, `mobilesdk_app_id`, and Android client `api_key`), not admin or `FCM_SERVICE_ACCOUNT_JSON` secrets.
+- **Best practice for public repos:** Keep `app/google-services.json` ignored by `.gitignore` and store it in **`GOOGLE_SERVICES_JSON_BASE64`** inside a private release repo so other users use their own Firebase project and quota. Restrict your Android API key in Google Cloud Console to `com.pushbridge.app` and your release SHA-1.
+- **Never commit** `FCM_SERVICE_ACCOUNT_JSON`, `ADMIN_TOKEN`, `TOKEN_PEPPER`, `.dev.vars`, or `.jks` keystores.
+
+---
+
+## GitHub Actions CI & Private APK Release
 
 > **Easy step-by-step setup guide:** See [`PRIVATE_RELEASE_SETUP.md`](./PRIVATE_RELEASE_SETUP.md)
 
-This repository uses **two workflows** so you can keep the source repo public while keeping your signed APK and `google-services.json` private:
+You can keep this source repository **public** while building and releasing your personal signed APK inside a **private repository** (no Android Studio or local SDK needed):
 
 1. **`.github/workflows/ci-public.yml`** *(runs when this repo is Public)*:
-   - Runs Android unit/Robolectric tests, builds the debug APK, and runs backend `typecheck` + `npm test`.
-   - When all checks pass on `main`/`master`, pushes the branch to your private release repository (if `PRIVATE_REPO` and `PRIVATE_REPO_TOKEN` secrets are set).
-2. **`.github/workflows/private-release.yml`** *(runs when the repo is Private)*:
-   - Runs Android + backend tests, signs the release APK using your private keystore & Firebase config, and publishes the APK inside the **private** repo's Releases.
+   - Runs Android unit/Robolectric tests, debug APK build, and backend `npm run typecheck` + `npm test` — requires **no private keys** to pass.
+   - When all checks pass on `main`/`master`, automatically syncs to your private repository (`PRIVATE_REPO` + `PRIVATE_REPO_TOKEN`) if configured.
+2. **`.github/workflows/private-release.yml`** *(runs when the repository is Private)*:
+   - Runs Android + backend tests, signs the release APK with your private keystore and `google-services.json`, verifies the signature + SHA-256 checksum, and creates a private GitHub Release.
 
-### Public Repo Secrets (for auto-triggering the Private Repo)
+<details>
+<summary>Secrets Reference (Public Sync vs. Private Release Repo)</summary>
 
+**Public Repo Secrets (optional — only needed to auto-trigger your private repo):**
 | Secret | Description |
 |---|---|
-| `PRIVATE_REPO` | Target private repo in `owner/repo` format (e.g. `yourname/pushbridge-private`) |
-| `PRIVATE_REPO_TOKEN` | Fine-grained GitHub token with **Contents** & **Workflows** Read/Write access to that private repo |
+| `PRIVATE_REPO` | Target private repo (`owner/repo`, e.g. `yourname/pushbridge-private`) |
+| `PRIVATE_REPO_TOKEN` | Fine-grained GitHub PAT with **Contents** & **Workflows** Read/Write access to that private repo |
 
-### Private Repo Secrets (for Signed Releases)
-
+**Private Repo Secrets (required for signed APK releases):**
 | Secret | Description |
 |---|---|
 | `ANDROID_KEYSTORE_BASE64` | Base64-encoded release `.jks` keystore |
-| `ANDROID_KEYSTORE_PASSWORD` | Release keystore store password |
+| `ANDROID_KEYSTORE_PASSWORD` | Release keystore password |
 | `ANDROID_KEY_ALIAS` | Key alias inside the release keystore |
 | `ANDROID_KEY_PASSWORD` | Key password inside the release keystore |
-| `GOOGLE_SERVICES_JSON_BASE64` | Base64-encoded `app/google-services.json` *(required for release unless committed in private repo)* |
+| `GOOGLE_SERVICES_JSON_BASE64` | Base64-encoded `app/google-services.json` |
 
-Encode `app/google-services.json` on Linux/macOS:
-```bash
-base64 -w 0 app/google-services.json
-```
-*(On macOS, omit `-w 0`: `base64 -i app/google-services.json | tr -d '\n'`)*
-
----
-
-## Private Personal Build vs. Public Users
-
-- **Why keep your APK private?** Anything attached to a **public** GitHub Release (including `.apk` files) is publicly downloadable, and an APK always embeds the compiled `google-services.json` client config inside its resources.
-- **Recommended setup:**
-  1. `app/google-services.json` is listed in `.gitignore` so your Firebase config is never pushed to Git.
-  2. **For your own personal APK:** Configure `PRIVATE_REPO` + `PRIVATE_REPO_TOKEN` on this public repo and the 5 signing secrets on your private repo; every green push here automatically builds and releases your private APK there.
-  3. **For other users:** Users should fork or clone this public repository, create their own Firebase project + Cloudflare Worker, supply **their own** `app/google-services.json` (or `GOOGLE_SERVICES_JSON_BASE64` secret in their own fork), and build their own APK.
+</details>
 
 ---
 
 ## Local Build & Tests
 
+**Android (`app/`):**
 ```bash
 ./gradlew testDebugUnitTest
 ./gradlew assembleDebug
-# Personal signed release APK (requires app/google-services.json and release signing env vars):
-./gradlew assembleRelease
 ```
 
-See `IMPLEMENTATION_STATUS.md` for current phase status and next milestones (A2–A6).
+**Backend (`backend/`):**
+```bash
+cd backend
+npm ci
+npm run typecheck
+npm test
+```
+
+---
+
+## Suggested GitHub Topics (for Discovery)
+
+Add these in **GitHub Repository -> About (gear icon) -> Topics** to help developers find this project:
+
+`android` · `kotlin` · `jetpack-compose` · `push-notifications` · `self-hosted` · `cloudflare-workers` · `cloudflare-d1` · `firebase-cloud-messaging` · `fcm` · `webhook` · `homelab` · `devops` · `material-3` · `ntfy-alternative` · `pushover-alternative`
 
 ---
 
