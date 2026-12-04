@@ -484,8 +484,9 @@ export async function parseMultipartSend(
   const rawFields: Record<string, unknown> = {};
   const files: ParsedFileUpload[] = [];
 
-  for (const [key, value] of formData.entries()) {
-    if (typeof value === 'string') {
+  for (const [key, rawValue] of formData.entries() as Iterable<[string, string | File]>) {
+    if (typeof rawValue === 'string') {
+      const value = rawValue;
       if (key === 'actions' || key === 'metadata') {
         try {
           rawFields[key] = JSON.parse(value);
@@ -505,6 +506,7 @@ export async function parseMultipartSend(
         rawFields[key] = value;
       }
     } else {
+      const file = rawValue;
       if (key !== 'image' && key !== 'attachment') {
         throw new ApiHttpError(400, 'UNKNOWN_FILE_FIELD', `Unsupported file part '${key}'`);
       }
@@ -516,9 +518,9 @@ export async function parseMultipartSend(
         );
       }
       const maxSize = key === 'image' ? MAX_IMAGE_BYTES : MAX_ATTACHMENT_BYTES;
-      const bytes = await readBoundedFileBytes(value, maxSize);
-      const declaredMime = (value.type || 'application/octet-stream').toLowerCase();
-      const safeName = value.name ? value.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120) : null;
+      const bytes = await readBoundedFileBytes(file, maxSize);
+      const declaredMime = (file.type || 'application/octet-stream').toLowerCase();
+      const safeName = file.name ? file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120) : null;
 
       if (key === 'image') {
         const magicMime = detectImageMimeFromMagic(bytes);
